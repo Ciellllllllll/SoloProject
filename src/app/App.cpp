@@ -14,6 +14,7 @@ namespace {
 constexpr int WindowWidth = 1600;
 constexpr int WindowHeight = 900;
 constexpr Uint32 MinimizedDelayMs = 16;
+constexpr const char *TestMeshPath = "assets/Test/SM_BodyFemaleBase.glb";
 
 } // namespace
 
@@ -37,6 +38,11 @@ int App::run() {
         return 1;
     }
     if (!initImGui()) {
+        return 1;
+    }
+
+    // 表示する3Dモデルを読み込む
+    if (!gfx::loadGltfMesh(TestMeshPath, TestMesh)) {
         return 1;
     }
 
@@ -176,6 +182,8 @@ void App::drawDebugUi() {
     ImGui::Begin("SoloProject");
     ImGui::Text("%.2f ms (%.0f FPS)", 1000.0f / Io.Framerate, Io.Framerate);
     ImGui::Text("Back buffer: %u x %u", Graphics.getWidth(), Graphics.getHeight());
+    ImGui::Text("Mesh: %zu vertices, %zu triangles", TestMesh.Vertices.size(),
+                TestMesh.Indices.size() / 3);
     ImGui::ColorEdit3("Clear color", glm::value_ptr(ClearColor));
     ImGui::Checkbox("Dear ImGui demo", &ShowDemo);
     ImGui::TextDisabled("Esc: quit");

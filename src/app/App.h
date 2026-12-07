@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gfx/Dx12Context.h"
+#include "gfx/MeshData.h"
 #include "gfx/SrvHeapAllocator.h"
 
 #include <SDL3/SDL_video.h>
@@ -38,6 +39,7 @@ private:
 
     bool ShowDemo = false;
     glm::vec4 ClearColor{0.06f, 0.07f, 0.09f, 1.0f};
+    gfx::MeshData TestMesh;
 };
 
 } // namespace app

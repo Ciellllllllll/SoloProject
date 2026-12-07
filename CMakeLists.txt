@@ -42,6 +42,8 @@ add_executable(SoloProject WIN32
     src/app/App.h
     src/gfx/Dx12Context.cpp
     src/gfx/Dx12Context.h
+    src/gfx/MeshData.cpp
+    src/gfx/MeshData.h
     src/gfx/SrvHeapAllocator.h
 )
 
