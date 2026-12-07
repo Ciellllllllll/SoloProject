@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "solo-project",
+  "version-string": "0.1.0",
+  "builtin-baseline": "20cea6e1fcc975e6c3cc4dc406b8030e12bcbe31",
+  "dependencies": [
+    "directx-headers",
+    "glm",
+    "sdl3",
+    {
+      "name": "imgui",
+      "features": [
+        "dx12-binding",
+        "sdl3-binding"
+      ]
+    }
+  ]
+}
