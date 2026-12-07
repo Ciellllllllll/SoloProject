@@ -4,9 +4,17 @@
   "version-string": "0.1.0",
   "builtin-baseline": "20cea6e1fcc975e6c3cc4dc406b8030e12bcbe31",
   "dependencies": [
+    "cgltf",
+    "directx-dxc",
     "directx-headers",
+    "flecs",
+    "glaze",
     "glm",
+    "joltphysics",
+    "miniaudio",
     "sdl3",
+    "stb",
+    "tracy",
     {
       "name": "imgui",
       "features": [

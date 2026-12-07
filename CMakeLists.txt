@@ -20,9 +20,21 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # 依存ライブラリのバージョンは vcpkg.json で管理する
 find_package(directx-headers CONFIG REQUIRED)
+find_package(flecs CONFIG REQUIRED)
+find_package(glaze CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
+find_package(Jolt CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
+find_package(Tracy CONFIG REQUIRED)
+
+# シェーダーはビルド時に dxc.exe（DIRECTX_DXC_TOOL）で .cso へコンパイルするので、DLL はリンクしない
+find_package(directx-dxc CONFIG REQUIRED)
+
+# ヘッダ1つだけのライブラリ。実装は、使う .cpp の1つで XXX_IMPLEMENTATION を定義して取り込む
+find_package(Stb REQUIRED)
+find_path(CGLTF_INCLUDE_DIR cgltf.h REQUIRED)
+find_path(MINIAUDIO_INCLUDE_DIR miniaudio.h REQUIRED)
 
 add_executable(SoloProject WIN32
     src/main.cpp
@@ -33,7 +45,12 @@ add_executable(SoloProject WIN32
     src/gfx/SrvHeapAllocator.h
 )
 
-target_include_directories(SoloProject PRIVATE src)
+target_include_directories(SoloProject PRIVATE
+    src
+    ${Stb_INCLUDE_DIR}
+    ${CGLTF_INCLUDE_DIR}
+    ${MINIAUDIO_INCLUDE_DIR}
+)
 
 target_compile_definitions(SoloProject PRIVATE
     WIN32_LEAN_AND_MEAN
@@ -54,9 +71,13 @@ target_compile_options(SoloProject PRIVATE
 
 target_link_libraries(SoloProject PRIVATE
     Microsoft::DirectX-Headers
+    flecs::flecs_static
+    glaze::glaze
     glm::glm
     imgui::imgui
+    Jolt::Jolt
     SDL3::SDL3
+    Tracy::TracyClient
     d3d12
     dxgi
     dxguid
