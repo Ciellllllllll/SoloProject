@@ -4,14 +4,15 @@
 #include "gfx/SrvHeapAllocator.h"
 
 #include <SDL3/SDL_video.h>
+#include <flecs.h>
 #include <glm/vec4.hpp>
 
 #include <memory>
 
 namespace app {
 
-// ウィンドウ（SDL3）・D3D12・デバッグ UI（Dear ImGui）を持ち、メインループを回す。
-// ゲームの処理は renderFrame()、デバッグ表示は drawDebugUi() に書く。
+// ウィンドウ（SDL3）・D3D12・デバッグ UI（Dear ImGui）・ECS（flecs）を持ち、メインループを回す。
+// ゲームの処理は World にシステムとして登録し、デバッグ表示は drawDebugUi() に書く。
 class App {
 public:
     // 初期化してメインループを実行し、終了コードを返す。
@@ -32,6 +33,8 @@ private:
     std::unique_ptr<SDL_Window, SdlWindowDeleter> Window;
     gfx::Dx12Context Graphics;
     gfx::SrvHeapAllocator SrvAllocator;
+    // ゲームのエンティティ・コンポーネント・システムをすべて持つ
+    flecs::world World;
 
     bool ShowDemo = false;
     glm::vec4 ClearColor{0.06f, 0.07f, 0.09f, 1.0f};

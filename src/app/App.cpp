@@ -5,6 +5,7 @@
 #include <imgui.h>
 #include <imgui_impl_dx12.h>
 #include <imgui_impl_sdl3.h>
+#include <tracy/Tracy.hpp>
 
 namespace app {
 
@@ -39,6 +40,13 @@ int App::run() {
         return 1;
     }
 
+#if defined(_DEBUG)
+    // Debug ビルドでは、ブラウザの Flecs Explorer（https://www.flecs.dev/explorer）から
+    // 実行中のエンティティを覗けるようにする
+    World.set<flecs::Rest>({});
+    World.import<flecs::stats>();
+#endif
+
     // メインループ
     bool Running = true;
     while (Running) {
@@ -66,6 +74,9 @@ int App::run() {
                 break;
             }
         }
+
+        // 登録されたシステムを1フレーム分実行する。経過時間は flecs が自動で測る
+        World.progress();
 
         // 最小化中は描画せず、CPU を休ませる
         if (SDL_GetWindowFlags(Window.get()) & SDL_WINDOW_MINIMIZED) {
@@ -130,6 +141,9 @@ void App::shutdownImGui() {
 
 // 1フレーム分の UI を組み立て、描画して表示する。デバイスが使えなくなったら false を返す。
 bool App::renderFrame() {
+    // Tracy で、この関数にかかった CPU 時間を計測する
+    ZoneScoped;
+
     // UI を組み立てる
     ImGui_ImplDX12_NewFrame();
     ImGui_ImplSDL3_NewFrame();
@@ -144,8 +158,15 @@ bool App::renderFrame() {
     ID3D12GraphicsCommandList *CommandList = Graphics.getCommandList();
     ID3D12DescriptorHeap *Heaps[] = {Graphics.getSrvHeap()};
     CommandList->SetDescriptorHeaps(1, Heaps);
+    // PIX の GPU キャプチャで、この範囲が "ImGui" という名前で表示される
+    // （第1引数の 1 は「文字列が ANSI」という意味。第3引数は終端の '\0' を含むバイト数）
+    CommandList->BeginEvent(1, "ImGui", sizeof("ImGui"));
     ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), CommandList);
+    CommandList->EndEvent();
     Graphics.endFrame();
+
+    // Tracy に、1フレームの区切りを知らせる
+    FrameMark;
     return true;
 }
 
