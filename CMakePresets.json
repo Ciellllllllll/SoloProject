@@ -7,31 +7,54 @@
   },
   "configurePresets": [
     {
-      "name": "vs2022",
-      "displayName": "Visual Studio 2022 - x64 (vcpkg static)",
-      "description": "MSVC, C++20, static CRT, vcpkg manifest mode",
-      "generator": "Visual Studio 17 2022",
-      "architecture": {
-        "value": "x64"
-      },
-      "binaryDir": "${sourceDir}/build/vs2022",
+      "name": "base",
+      "hidden": true,
       "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
       "cacheVariables": {
         "VCPKG_TARGET_TRIPLET": "x64-windows-static",
         "VCPKG_MANIFEST_MODE": "ON"
       }
+    },
+    {
+      "name": "ninja-debug",
+      "displayName": "Ninja - Debug (Zed / clangd)",
+      "description": "Run from a VS Developer shell. Exports compile_commands.json for clangd.",
+      "inherits": "base",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/ninja-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "cl",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "vs2022",
+      "displayName": "Visual Studio 2022 - x64",
+      "description": "Visual Studio solution (for debugging in VS when needed)",
+      "inherits": "base",
+      "generator": "Visual Studio 17 2022",
+      "architecture": {
+        "value": "x64"
+      },
+      "binaryDir": "${sourceDir}/build/vs2022"
     }
   ],
   "buildPresets": [
     {
+      "name": "ninja-debug",
+      "displayName": "Ninja - Debug",
+      "configurePreset": "ninja-debug"
+    },
+    {
       "name": "debug",
-      "displayName": "Debug",
+      "displayName": "VS - Debug",
       "configurePreset": "vs2022",
       "configuration": "Debug"
     },
     {
       "name": "release",
-      "displayName": "Release",
+      "displayName": "VS - Release",
       "configurePreset": "vs2022",
       "configuration": "Release"
     }

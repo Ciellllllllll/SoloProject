@@ -1,0 +1,35 @@
+// Zed のタスク（コマンドパレットの "task: spawn" から実行する）
+// MSVC（cl.exe）と Ninja を使うため、毎回 VS の開発者用 PowerShell の環境を読み込んでからビルドする
+[
+  {
+    "label": "Build (Debug)",
+    "command": "pwsh",
+    "args": [
+      "-NoProfile",
+      "-Command",
+      "$VsPath = & \"$([Environment]::GetFolderPath('ProgramFilesX86'))\\Microsoft Visual Studio\\Installer\\vswhere.exe\" -latest -property installationPath; & \"$VsPath\\Common7\\Tools\\Launch-VsDevShell.ps1\" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null; if (-not (Test-Path build/ninja-debug/build.ninja)) { cmake --preset ninja-debug; if (-not $?) { exit 1 } }; cmake --build --preset ninja-debug"
+    ],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "Run (Debug)",
+    "command": "build/ninja-debug/SoloProject.exe",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "Reconfigure (Debug)",
+    "command": "pwsh",
+    "args": [
+      "-NoProfile",
+      "-Command",
+      "$VsPath = & \"$([Environment]::GetFolderPath('ProgramFilesX86'))\\Microsoft Visual Studio\\Installer\\vswhere.exe\" -latest -property installationPath; & \"$VsPath\\Common7\\Tools\\Launch-VsDevShell.ps1\" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null; cmake --preset ninja-debug --fresh"
+    ],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  }
+]
