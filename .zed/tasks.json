@@ -7,7 +7,7 @@
     "args": [
       "-NoProfile",
       "-Command",
-      "$VsPath = & \"$([Environment]::GetFolderPath('ProgramFilesX86'))\\Microsoft Visual Studio\\Installer\\vswhere.exe\" -latest -property installationPath; & \"$VsPath\\Common7\\Tools\\Launch-VsDevShell.ps1\" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null; if (-not (Test-Path build/ninja-debug/build.ninja)) { cmake --preset ninja-debug; if (-not $?) { exit 1 } }; cmake --build --preset ninja-debug"
+      "$VsPath = & \"$([Environment]::GetFolderPath('ProgramFilesX86'))\\Microsoft Visual Studio\\Installer\\vswhere.exe\" -latest -products * -property installationPath; & \"$VsPath\\Common7\\Tools\\Launch-VsDevShell.ps1\" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null; if (-not (Test-Path build/ninja-debug/build.ninja)) { cmake --preset ninja-debug; if (-not $?) { exit 1 } }; cmake --build --preset ninja-debug"
     ],
     "cwd": "$ZED_WORKTREE_ROOT",
     "use_new_terminal": false,
@@ -26,7 +26,7 @@
     "args": [
       "-NoProfile",
       "-Command",
-      "$VsPath = & \"$([Environment]::GetFolderPath('ProgramFilesX86'))\\Microsoft Visual Studio\\Installer\\vswhere.exe\" -latest -property installationPath; & \"$VsPath\\Common7\\Tools\\Launch-VsDevShell.ps1\" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null; cmake --preset ninja-debug --fresh"
+      "$VsPath = & \"$([Environment]::GetFolderPath('ProgramFilesX86'))\\Microsoft Visual Studio\\Installer\\vswhere.exe\" -latest -products * -property installationPath; & \"$VsPath\\Common7\\Tools\\Launch-VsDevShell.ps1\" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null; cmake --preset ninja-debug --fresh"
     ],
     "cwd": "$ZED_WORKTREE_ROOT",
     "use_new_terminal": false,

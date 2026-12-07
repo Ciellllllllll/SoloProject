@@ -22,6 +22,7 @@ CMakeUserPresets.json
 /build/
 /out/
 /vcpkg_installed/
+/external/vcpkg/
 /.vs/
 *.exe
 *.pdb
