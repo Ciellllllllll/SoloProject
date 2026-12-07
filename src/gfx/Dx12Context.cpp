@@ -1,5 +1,7 @@
 #include "gfx/Dx12Context.h"
 
+#include "gfx/CheckResult.h"
+
 #include <SDL3/SDL_log.h>
 #include <directx/d3dx12.h>
 #include <glm/gtc/type_ptr.hpp>
@@ -9,16 +11,8 @@
 namespace gfx {
 
 namespace {
-
-// HRESULT が失敗ならログに出して false を返す。
-bool checkResult(HRESULT Result, const char *What) {
-    if (FAILED(Result)) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s failed: hr=0x%08X", What,
-                     static_cast<unsigned int>(Result));
-        return false;
-    }
-    return true;
-}
+// 深度バッファの初期値
+constexpr float FarDepth = 1.0f;
 
 // ワイド文字列（GPU 名など）を、ログ用の UTF-8 文字列に変換する。
 std::string toUtf8(const wchar_t *Text) {
@@ -156,6 +150,18 @@ bool Dx12Context::createFrameResources() {
         return false;
     }
 
+    // 深度バッファ用のDSVヒープ。深度バッファは全フレームで1枚を使い回す。
+    D3D12_DESCRIPTOR_HEAP_DESC DsvHeapDesc{};
+    DsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+    DsvHeapDesc.NumDescriptors = 1;
+    if (!checkResult(Device->CreateDescriptorHeap(&DsvHeapDesc, IID_PPV_ARGS(&DsvHeap)),
+                     "CreateDescriptorHeap(DSV)")) {
+        return false;
+    }
+    if (!createDepthBuffer()) {
+        return false;
+    }
+
     // テクスチャ用の SRV ヒープ。シェーダーから参照するので SHADER_VISIBLE にする
     D3D12_DESCRIPTOR_HEAP_DESC SrvHeapDesc{};
     SrvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -213,6 +219,26 @@ bool Dx12Context::createBackBuffers() {
     return true;
 }
 
+// バックバッファと同じ大きさの深度バッファとそのDSVを作る
+bool Dx12Context::createDepthBuffer() {
+    // GPU専用のヒープ（DEFAULT）に作る。ずっと使うので作る時にDEPTH_WRITEの状態にしておいてフレーム中に状態を切り替えない。
+    const CD3DX12_HEAP_PROPERTIES HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
+    const auto Desc = CD3DX12_RESOURCE_DESC::Tex2D(DepthFormat, Width, Height, 1, 1, 1, 0,
+                                                   D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL);
+
+    // 毎フレーム塗りつぶす値を作成時に伝えておくとGPUが早く塗りつぶせる
+    const CD3DX12_CLEAR_VALUE ClearValue(DepthFormat, FarDepth, 0);
+    if (!checkResult(Device->CreateCommittedResource(&HeapProperties, D3D12_HEAP_FLAG_NONE, &Desc,
+                                                     D3D12_RESOURCE_STATE_DEPTH_WRITE, &ClearValue,
+                                                     IID_PPV_ARGS(&DepthBuffer)),
+                     "CreateCommittedResource(Depth)")) {
+        return false;
+    }
+    Device->CreateDepthStencilView(DepthBuffer.Get(), nullptr,
+                                   DsvHeap->GetCPUDescriptorHandleForHeapStart());
+    return true;
+}
+
 // ウィンドウのサイズに合わせて、バックバッファを作り直す。
 bool Dx12Context::resize(UINT NewWidth, UINT NewHeight) {
     // 初期化前と、サイズが変わっていないときは何もしない
@@ -228,6 +254,7 @@ bool Dx12Context::resize(UINT NewWidth, UINT NewHeight) {
     for (auto &BackBuffer : BackBuffers) {
         BackBuffer.Reset();
     }
+    DepthBuffer.Reset();
     if (!checkResult(SwapChain->ResizeBuffers(0, NewWidth, NewHeight, DXGI_FORMAT_UNKNOWN, 0),
                      "ResizeBuffers")) {
         return false;
@@ -236,7 +263,10 @@ bool Dx12Context::resize(UINT NewWidth, UINT NewHeight) {
     Width = NewWidth;
     Height = NewHeight;
     FrameIndex = SwapChain->GetCurrentBackBufferIndex();
-    return createBackBuffers();
+    if (!createBackBuffers()) {
+        return false;
+    }
+    return createDepthBuffer();
 }
 
 // フレームの記録を始め、バックバッファを描画先にして ClearColor で塗りつぶす。
@@ -261,8 +291,17 @@ bool Dx12Context::beginFrame(const glm::vec4 &ClearColor) {
     CommandList->ResourceBarrier(1, &Barrier);
     const CD3DX12_CPU_DESCRIPTOR_HANDLE Rtv(RtvHeap->GetCPUDescriptorHandleForHeapStart(),
                                             static_cast<INT>(FrameIndex), RtvDescriptorSize);
-    CommandList->OMSetRenderTargets(1, &Rtv, FALSE, nullptr);
+    const D3D12_CPU_DESCRIPTOR_HANDLE Dsv = DsvHeap->GetCPUDescriptorHandleForHeapStart();
+    CommandList->OMSetRenderTargets(1, &Rtv, FALSE, &Dsv);
     CommandList->ClearRenderTargetView(Rtv, glm::value_ptr(ClearColor), 0, nullptr);
+    CommandList->ClearDepthStencilView(Dsv, D3D12_CLEAR_FLAG_DEPTH, FarDepth, 0, 0, nullptr);
+
+    // 描く範囲をバックバッファ全体にする
+    const CD3DX12_VIEWPORT Viewport(0.0f, 0.0f, static_cast<float>(Width),
+                                    static_cast<float>(Height));
+    const CD3DX12_RECT Scissor(0, 0, static_cast<LONG>(Width), static_cast<LONG>(Height));
+    CommandList->RSSetViewports(1, &Viewport);
+    CommandList->RSSetScissorRects(1, &Scissor);
     return true;
 }
 

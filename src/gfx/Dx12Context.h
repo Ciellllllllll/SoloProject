@@ -20,6 +20,7 @@ public:
     static constexpr UINT FrameCount = 3;
     static constexpr UINT SrvHeapCapacity = 256;
     static constexpr DXGI_FORMAT RenderTargetFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+    static constexpr DXGI_FORMAT DepthFormat = DXGI_FORMAT_D32_FLOAT;
 
     Dx12Context() = default;
     ~Dx12Context();
@@ -46,6 +47,7 @@ private:
     bool createSwapChain(HWND Window);
     bool createFrameResources();
     bool createBackBuffers();
+    bool createDepthBuffer();
     void waitForFenceValue(UINT64 Value);
 
     template <typename T> using ComPtr = Microsoft::WRL::ComPtr<T>;
@@ -57,6 +59,8 @@ private:
     ComPtr<ID3D12DescriptorHeap> RtvHeap;
     ComPtr<ID3D12DescriptorHeap> SrvHeap;
     ComPtr<ID3D12Resource> BackBuffers[FrameCount];
+    ComPtr<ID3D12DescriptorHeap> DsvHeap;
+    ComPtr<ID3D12Resource> DepthBuffer;
     ComPtr<ID3D12CommandAllocator> CommandAllocators[FrameCount];
     ComPtr<ID3D12GraphicsCommandList> CommandList;
     ComPtr<ID3D12Fence> Fence;

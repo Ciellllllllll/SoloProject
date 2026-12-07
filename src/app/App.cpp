@@ -1,6 +1,7 @@
 #include "app/App.h"
 
 #include <SDL3/SDL.h>
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <imgui.h>
 #include <imgui_impl_dx12.h>
@@ -15,6 +16,14 @@ constexpr int WindowWidth = 1600;
 constexpr int WindowHeight = 900;
 constexpr Uint32 MinimizedDelayMs = 16;
 constexpr const char *TestMeshPath = "assets/Test/SM_BodyFemaleBase.glb";
+
+// モデルを見るカメラ。glTFはYが上でモデルの正面は+Z
+constexpr glm::vec3 CameraPosition{0.0f, 0.9f, 3.0f};
+constexpr glm::vec3 CameraTarget{0.0f, 0.85f, 0.0f};
+constexpr glm::vec3 CameraUp{0.0f, 1.0f, 0.0f};
+constexpr float CameraFovYDegrees = 45.0f;
+constexpr float CameraNear = 0.1f;
+constexpr float CameraFar = 100.0f;
 
 } // namespace
 
@@ -43,6 +52,11 @@ int App::run() {
 
     // 表示する3Dモデルを読み込む
     if (!gfx::loadGltfMesh(TestMeshPath, TestMesh)) {
+        return 1;
+    }
+
+    // 読み込んだモデルをGPUへ送り描く準備をする
+    if (!TestMeshRenderer.initialize(Graphics.getDevice(), TestMesh)) {
         return 1;
     }
 
@@ -162,6 +176,17 @@ bool App::renderFrame() {
         return false;
     }
     ID3D12GraphicsCommandList *CommandList = Graphics.getCommandList();
+
+    // カメラの行列を作り、モデルを描く
+    const float Aspect =
+        static_cast<float>(Graphics.getWidth()) / static_cast<float>(Graphics.getHeight());
+    const glm::mat4 View = glm::lookAt(CameraPosition, CameraTarget, CameraUp);
+    const glm::mat4 Projection =
+        glm::perspective(glm::radians(CameraFovYDegrees), Aspect, CameraNear, CameraFar);
+    CommandList->BeginEvent(1, "Mesh", sizeof("Mesh"));
+    TestMeshRenderer.draw(CommandList, Projection * View);
+    CommandList->EndEvent();
+
     ID3D12DescriptorHeap *Heaps[] = {Graphics.getSrvHeap()};
     CommandList->SetDescriptorHeaps(1, Heaps);
     // PIX の GPU キャプチャで、この範囲が "ImGui" という名前で表示される

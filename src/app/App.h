@@ -2,6 +2,7 @@
 
 #include "gfx/Dx12Context.h"
 #include "gfx/MeshData.h"
+#include "gfx/MeshRenderer.h"
 #include "gfx/SrvHeapAllocator.h"
 
 #include <SDL3/SDL_video.h>
@@ -32,6 +33,8 @@ private:
 
     // Graphics より先に宣言し、スワップチェーンの後でウィンドウが破棄されるようにする
     std::unique_ptr<SDL_Window, SdlWindowDeleter> Window;
+    // GraphicsのデストラクタがGPUの完了を待った後で頂点バッファが破棄されるようにする
+    gfx::MeshRenderer TestMeshRenderer;
     gfx::Dx12Context Graphics;
     gfx::SrvHeapAllocator SrvAllocator;
     // ゲームのエンティティ・コンポーネント・システムをすべて持つ
