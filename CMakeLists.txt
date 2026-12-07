@@ -47,6 +47,47 @@ add_executable(SoloProject WIN32
     src/gfx/SrvHeapAllocator.h
 )
 
+# シェーダーをビルド時にdxc.exeでcsoへコンパイルする。
+get_property(IS_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(IS_MULTI_CONFIG)
+    set(SHADER_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/shaders")
+else()
+    set(SHADER_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
+endif()
+
+set(SHADER_SOURCES
+    shaders/Mesh_PS.hlsl
+    shaders/Mesh_VS.hlsl
+)
+set(SHADER_OUTPUTS "")
+foreach(SHADER_SOURCE IN LISTS SHADER_SOURCES)
+    # ファイル名の末尾からシェーダーモデル6.0のプロファイルを決める
+    get_filename_component(SHADER_NAME "${SHADER_SOURCE}" NAME_WE)
+    if(SHADER_NAME MATCHES "_VS$")
+        set(SHADER_PROFILE vs_6_0)
+    elseif(SHADER_NAME MATCHES "_PS$")
+        set(SHADER_PROFILE ps_6_0)
+    else()
+        message(FATAL_ERROR "Shader file name must end with _VS or _PS: ${SHADER_SOURCE}")
+    endif()
+
+    set(SHADER_OUTPUT "${SHADER_OUTPUT_DIR}/${SHADER_NAME}.cso")
+    add_custom_command(
+        OUTPUT "${SHADER_OUTPUT}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${SHADER_OUTPUT_DIR}"
+        COMMAND "${DIRECTX_DXC_TOOL}" -T ${SHADER_PROFILE} -E main -Fo "${SHADER_OUTPUT}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/${SHADER_SOURCE}"
+        DEPENDS "${SHADER_SOURCE}"
+        COMMENT "Compiling ${SHADER_SOURCE}"
+        VERBATIM
+    )
+    list(APPEND SHADER_OUTPUTS "${SHADER_OUTPUT}")
+endforeach()
+
+# exeをビルドする前にシェーダーのコンパイルを済ませる
+add_custom_target(Shaders DEPENDS ${SHADER_OUTPUTS})
+add_dependencies(SoloProject Shaders)
+
 target_include_directories(SoloProject PRIVATE
     src
     ${Stb_INCLUDE_DIR}
