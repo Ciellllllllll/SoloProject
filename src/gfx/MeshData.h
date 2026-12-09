@@ -20,4 +20,7 @@ namespace gfx{
 
     // glTfを読みすべてのメッシュをひとつのMeshDataにまとめる
     bool loadGltfMesh(const char *Path, MeshData &OutMesh);
+
+    // テキスト形式のメッシュを読み位置･法線･インデックスをMeshDataに入れる
+    bool loadMshMesh(const char *Path, MeshData &OutMesh);
 } // namespace gfx

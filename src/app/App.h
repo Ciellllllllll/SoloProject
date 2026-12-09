@@ -35,6 +35,7 @@ private:
     std::unique_ptr<SDL_Window, SdlWindowDeleter> Window;
     // GraphicsのデストラクタがGPUの完了を待った後で頂点バッファが破棄されるようにする
     gfx::MeshRenderer TestMeshRenderer;
+    gfx::MeshRenderer StageMeshRenderer;
     gfx::Dx12Context Graphics;
     gfx::SrvHeapAllocator SrvAllocator;
     // ゲームのエンティティ・コンポーネント・システムをすべて持つ

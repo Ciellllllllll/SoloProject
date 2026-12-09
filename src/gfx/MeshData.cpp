@@ -12,7 +12,9 @@
 #include<glm/mat3x3.hpp>
 #include<glm/mat4x4.hpp>
 
+#include<fstream>
 #include<memory>
+#include<string>
 
 namespace gfx{
 namespace {
@@ -109,6 +111,57 @@ bool loadGltfMesh(const char *Path, MeshData &OutMesh){
     }
 
     SDL_Log("Loaded %s (%zu vertices, %zu triangles)",Path,OutMesh.Vertices.size(),OutMesh.Indices.size() / 3);
+    return true;
+}
+
+// テキスト形式のメッシュを読み､位置･法線･インデックスをMeshDataに入れる
+bool loadMshMesh(const char *Path, MeshData &OutMesh){
+    // ファイルを開く
+    std::ifstream File(Path);
+    if(!File){
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open %s", Path);
+        return false;
+    }
+
+    // 空白で区切られた語を読み､"#"の次の語で今どの見出しかを知る
+    OutMesh = {};
+    std::size_t NumIndices = 0;
+    std::string Word;
+    while(File >> Word){
+        if(Word != "#"){
+            continue;
+        }
+        std::string Section;
+        File >> Section;
+        if(Section == "NumIndices"){
+            File >> NumIndices;
+        }else if(Section == "NumVertices"){
+            std::size_t NumVertices = 0;
+            File >> NumVertices;
+            OutMesh.Vertices.resize(NumVertices);
+        }else if(Section == "Indices"){
+            OutMesh.Indices.resize(NumIndices);
+            for(std::uint32_t &Index : OutMesh.Indices){
+                File >> Index;
+            }
+        }else if(Section == "VertexPoint"){
+            for(MeshVertex &Vertex : OutMesh.Vertices){
+                File >> Vertex.Position.x >> Vertex.Position.y >> Vertex.Position.z;
+            }
+        }else if(Section == "VertexNormal"){
+            for(MeshVertex &Vertex : OutMesh.Vertices){
+                File >> Vertex.Normal.x >> Vertex.Normal.y >> Vertex.Normal.z;
+            }
+        }
+    }
+
+    // 最後まで読めずに止まったか､中身が空なら失敗にする
+    if(!File.eof() || OutMesh.Vertices.empty() || OutMesh.Indices.empty()){
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,"Failed to parse %s", Path);
+        return false;
+    }
+
+    SDL_Log("Loaded %s (%zu vertices, %zu triangles)", Path, OutMesh.Vertices.size(),OutMesh.Indices.size() / 3);
     return true;
 }
 } // namespace gfx

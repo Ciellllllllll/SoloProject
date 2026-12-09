@@ -19,6 +19,7 @@ constexpr int WindowWidth = 1600;
 constexpr int WindowHeight = 900;
 constexpr Uint32 MinimizedDelayMs = 16;
 constexpr const char *TestMeshPath = "assets/Test/SM_BodyFemaleBase.glb";
+constexpr const char *StageMeshPath = "assets/Stage01/SM_Stage01.msh";
 
 // 三人称視点の追従カメラ
 constexpr float CameraDistance = 3.0f;
@@ -87,6 +88,15 @@ int App::run() {
 
     // 読み込んだモデルをGPUへ送り描く準備をする
     if (!TestMeshRenderer.initialize(Graphics.getDevice(), TestMesh)) {
+        return 1;
+    }
+
+    // ステージのモデルを読み込んでGPUに送る｡
+    gfx::MeshData StageMesh;
+    if(!gfx::loadMshMesh(StageMeshPath,StageMesh)){
+        return 1;
+    }
+    if(!StageMeshRenderer.initialize(Graphics.getDevice(),StageMesh)){
         return 1;
     }
 
@@ -253,8 +263,15 @@ bool App::renderFrame() {
     const glm::mat4 View = glm::lookAt(CameraPosition, CameraTarget, CameraUp);
     const glm::mat4 Projection =
         glm::perspective(glm::radians(CameraFovYDegrees), Aspect, CameraNear, CameraFar);
+
+    // キャラを描く
     CommandList->BeginEvent(1, "Mesh", sizeof("Mesh"));
     TestMeshRenderer.draw(CommandList, Projection * View, Model);
+    CommandList->EndEvent();
+
+    // ステージを描く
+    CommandList->BeginEvent(1,"Stage",sizeof("Stage"));
+    StageMeshRenderer.draw(CommandList,Projection * View, glm::mat4(1.0f));
     CommandList->EndEvent();
 
     ID3D12DescriptorHeap *Heaps[] = {Graphics.getSrvHeap()};
