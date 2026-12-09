@@ -77,8 +77,9 @@ bool MeshRenderer::initialize(ID3D12Device *Device, const MeshData &Mesh) {
 
 // ルートシグネチャとパイプラインステートを作る
 bool MeshRenderer::createPipeline(ID3D12Device *Device) {
+    // ViewProjectionとModelの行列2つ分を、ルート定数で送る
     CD3DX12_ROOT_PARAMETER CameraParameter;
-    CameraParameter.InitAsConstants(MatrixFloatCount, 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+    CameraParameter.InitAsConstants(MatrixFloatCount * 2, 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
     const CD3DX12_ROOT_SIGNATURE_DESC RootDesc(
         1, &CameraParameter, 0, nullptr,
         D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
@@ -159,13 +160,15 @@ bool MeshRenderer::createBuffers(ID3D12Device *Device, const MeshData &Mesh) {
 }
 
 // メッシュを描くコマンドを記録する
-void MeshRenderer::draw(ID3D12GraphicsCommandList *CommandList,
-                        const glm::mat4 &ViewProjection) const {
-    // パイプラインとシェーダーへ渡す行列を設定する
+void MeshRenderer::draw(ID3D12GraphicsCommandList *CommandList, const glm::mat4 &ViewProjection,
+                        const glm::mat4 &Model) const {
+    // パイプラインとシェーダーへ渡す行列を設定する。HLSLのcbufferと同じ順に並べる
     CommandList->SetGraphicsRootSignature(RootSignature.Get());
     CommandList->SetPipelineState(PipelineState.Get());
     CommandList->SetGraphicsRoot32BitConstants(0, MatrixFloatCount, glm::value_ptr(ViewProjection),
                                                0);
+    CommandList->SetGraphicsRoot32BitConstants(0, MatrixFloatCount, glm::value_ptr(Model),
+                                               MatrixFloatCount);
 
     // 頂点とインデックスを設定して三角形を描く
     CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);

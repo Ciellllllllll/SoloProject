@@ -11,7 +11,8 @@ namespace gfx {
 class MeshRenderer {
 public:
     bool initialize(ID3D12Device *Device, const MeshData &Mesh);
-    void draw(ID3D12GraphicsCommandList *CommandList, const glm::mat4 &ViewProjection) const;
+    void draw(ID3D12GraphicsCommandList *CommandList, const glm::mat4 &ViewProjection,
+              const glm::mat4 &Model) const;
 
 private:
     bool createPipeline(ID3D12Device *Device);

@@ -3,6 +3,8 @@
 // C++からルート定数で毎フレーム受け取る
 cbuffer CameraConstants : register(b0){
     float4x4 ViewProjection;
+    // モデルをワールドに置く位置と向き
+    float4x4 Model;
 };
 
 // 頂点バッファの1頂点
@@ -19,7 +21,9 @@ struct VsOutput{
 
 VsOutput main(VsInput Input){
     VsOutput Output;
-    Output.Position = mul(ViewProjection, float4(Input.Position,1.0f));
-    Output.Normal = Input.Normal;
+    const float4 WorldPosition = mul(Model, float4(Input.Position,1.0f));
+    Output.Position = mul(ViewProjection, WorldPosition);
+    // Modelは回転と移動だけなので、左上3x3で法線も同じ向きに回せる
+    Output.Normal = mul((float3x3)Model, Input.Normal);
     return Output;
 }

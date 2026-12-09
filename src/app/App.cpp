@@ -8,6 +8,9 @@
 #include <imgui_impl_sdl3.h>
 #include <tracy/Tracy.hpp>
 
+#include <algorithm>
+#include <cmath>
+
 namespace app {
 
 namespace {
@@ -17,13 +20,40 @@ constexpr int WindowHeight = 900;
 constexpr Uint32 MinimizedDelayMs = 16;
 constexpr const char *TestMeshPath = "assets/Test/SM_BodyFemaleBase.glb";
 
-// モデルを見るカメラ。glTFはYが上でモデルの正面は+Z
-constexpr glm::vec3 CameraPosition{0.0f, 0.9f, 3.0f};
-constexpr glm::vec3 CameraTarget{0.0f, 0.85f, 0.0f};
+// 三人称視点の追従カメラ
+constexpr float CameraDistance = 3.0f;
+constexpr float CameraHeight = 1.8f;
+constexpr float CameraLookHeight = 1.2f;
+constexpr float CameraLookAhead = 1.0f;
 constexpr glm::vec3 CameraUp{0.0f, 1.0f, 0.0f};
 constexpr float CameraFovYDegrees = 45.0f;
 constexpr float CameraNear = 0.1f;
 constexpr float CameraFar = 100.0f;
+
+// キャラの移動の速さ
+constexpr float MoveSpeed = 2.0f;
+constexpr float TurnSpeed = 2.0f;
+
+// ウィンドウのドラッグで止まった後にキャラが大きく飛ばないようにする上限
+constexpr float MaxDeltaTime = 0.1f;
+
+// ワールドでの位置
+struct Position {
+    glm::vec3 Value{0.0f};
+};
+
+// Y軸周りの向き。 モデルの正面と同じ+zを向く
+struct Facing {
+    float Yaw = 0.0f;
+};
+
+// キーボードで動かすキャラに付けるタグ
+struct Player {};
+
+// 向きの角度から水平な前方向の単位ベクトルを作る
+glm::vec3 getForward(const float Yaw) {
+    return {std::sin(Yaw), 0.0f, std::cos(Yaw)};
+}
 
 } // namespace
 
@@ -59,6 +89,35 @@ int App::run() {
     if (!TestMeshRenderer.initialize(Graphics.getDevice(), TestMesh)) {
         return 1;
     }
+
+    // キーボードで動かすキャラを原点に置く
+    PlayerEntity = World.entity("Player").add<Player>().set<Position>({}).set<Facing>({});
+
+    // W/Sで前後、A/Dで向きを変える
+    World.system<Position, Facing>("MovePlayerByKeyboard")
+        .with<Player>()
+        .each([](flecs::iter &It, size_t, Position &PlayerPosition, Facing &PlayerFacing) {
+            const float DeltaTime = std::min(It.delta_time(), MaxDeltaTime);
+            const bool *Keys = SDL_GetKeyboardState(nullptr);
+
+            // 向きを変える
+            if (Keys[SDL_SCANCODE_A]) {
+                PlayerFacing.Yaw += TurnSpeed * DeltaTime;
+            }
+            if (Keys[SDL_SCANCODE_D]) {
+                PlayerFacing.Yaw -= TurnSpeed * DeltaTime;
+            }
+
+            // 今の向きの前方向へ進む
+            float Move = 0.0f;
+            if (Keys[SDL_SCANCODE_W]) {
+                Move += 1.0f;
+            }
+            if (Keys[SDL_SCANCODE_S]) {
+                Move -= 1.0f;
+            }
+            PlayerPosition.Value += getForward(PlayerFacing.Yaw) * (Move * MoveSpeed * DeltaTime);
+        });
 
 #if defined(_DEBUG)
     // Debug ビルドでは、ブラウザの Flecs Explorer（https://www.flecs.dev/explorer）から
@@ -177,14 +236,25 @@ bool App::renderFrame() {
     }
     ID3D12GraphicsCommandList *CommandList = Graphics.getCommandList();
 
-    // カメラの行列を作り、モデルを描く
+    // キャラの位置と向きからモデルを置く行列と追従カメラの行列を作り、モデルを描く
+    const Position &PlayerPosition = PlayerEntity.get<Position>();
+    const Facing &PlayerFacing = PlayerEntity.get<Facing>();
+    const glm::vec3 Forward = getForward(PlayerFacing.Yaw);
+    glm::mat4 Model = glm::translate(glm::mat4(1.0f), PlayerPosition.Value);
+    Model = glm::rotate(Model, PlayerFacing.Yaw, CameraUp);
+
+    // カメラはキャラの背後に置く
+    const glm::vec3 CameraPosition =
+        PlayerPosition.Value - Forward * CameraDistance + CameraUp * CameraHeight;
+    const glm::vec3 CameraTarget =
+        PlayerPosition.Value + Forward * CameraLookAhead + CameraUp * CameraLookHeight;
     const float Aspect =
         static_cast<float>(Graphics.getWidth()) / static_cast<float>(Graphics.getHeight());
     const glm::mat4 View = glm::lookAt(CameraPosition, CameraTarget, CameraUp);
     const glm::mat4 Projection =
         glm::perspective(glm::radians(CameraFovYDegrees), Aspect, CameraNear, CameraFar);
     CommandList->BeginEvent(1, "Mesh", sizeof("Mesh"));
-    TestMeshRenderer.draw(CommandList, Projection * View);
+    TestMeshRenderer.draw(CommandList, Projection * View, Model);
     CommandList->EndEvent();
 
     ID3D12DescriptorHeap *Heaps[] = {Graphics.getSrvHeap()};

@@ -39,6 +39,8 @@ private:
     gfx::SrvHeapAllocator SrvAllocator;
     // ゲームのエンティティ・コンポーネント・システムをすべて持つ
     flecs::world World;
+    // キーボードで動かすキャラ
+    flecs::entity PlayerEntity;
 
     bool ShowDemo = false;
     glm::vec4 ClearColor{0.06f, 0.07f, 0.09f, 1.0f};
