@@ -20,6 +20,10 @@ constexpr int WindowHeight = 900;
 constexpr Uint32 MinimizedDelayMs = 16;
 constexpr const char *TestMeshPath = "assets/Test/SM_BodyFemaleBase.glb";
 constexpr const char *StageMeshPath = "assets/Stage01/SM_Stage01.msh";
+constexpr const char *StageColliderPath = "assets/Stage01/SM_Stage01_Collider.msh";
+
+// キャラが最初に立つ足元の位置
+constexpr glm::vec3 PlayerStart{0.0f,0.5f,0.0f};
 
 // 三人称視点の追従カメラ
 constexpr float CameraDistance = 3.0f;
@@ -100,13 +104,23 @@ int App::run() {
         return 1;
     }
 
-    // キーボードで動かすキャラを原点に置く
-    PlayerEntity = World.entity("Player").add<Player>().set<Position>({}).set<Facing>({});
+    // 当たり判定用の簡単なステージを読み、Jolt に渡す
+    gfx::MeshData StageCollider;
+    if (!gfx::loadMshMesh(StageColliderPath, StageCollider)) {
+        return 1;
+    }
+    if (!Physics.initialize(StageCollider, PlayerStart)) {
+        return 1;
+    }
+
+    // キーボードで動かすキャラを置く
+    PlayerEntity =
+        World.entity("Player").add<Player>().set<Position>({PlayerStart}).set<Facing>({});
 
     // W/Sで前後、A/Dで向きを変える
     World.system<Position, Facing>("MovePlayerByKeyboard")
         .with<Player>()
-        .each([](flecs::iter &It, size_t, Position &PlayerPosition, Facing &PlayerFacing) {
+        .each([this](flecs::iter &It, size_t, Position &PlayerPosition, Facing &PlayerFacing) {
             const float DeltaTime = std::min(It.delta_time(), MaxDeltaTime);
             const bool *Keys = SDL_GetKeyboardState(nullptr);
 
@@ -126,7 +140,9 @@ int App::run() {
             if (Keys[SDL_SCANCODE_S]) {
                 Move -= 1.0f;
             }
-            PlayerPosition.Value += getForward(PlayerFacing.Yaw) * (Move * MoveSpeed * DeltaTime);
+            // 進みたい速度をJoltに渡して壁と床に沿って動いた後の位置を受け取る
+            const glm::vec3 Velocity = getForward(PlayerFacing.Yaw) * (Move * MoveSpeed);
+            PlayerPosition.Value = Physics.movePlayer(Velocity, DeltaTime);
         });
 
 #if defined(_DEBUG)

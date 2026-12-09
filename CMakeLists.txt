@@ -48,6 +48,8 @@ add_executable(SoloProject WIN32
     src/gfx/MeshRenderer.cpp
     src/gfx/MeshRenderer.h
     src/gfx/SrvHeapAllocator.h
+    src/physics/PhysicsWorld.cpp
+    src/physics/PhysicsWorld.h
 )
 
 # シェーダーをビルド時にdxc.exeでcsoへコンパイルする。

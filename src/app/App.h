@@ -4,6 +4,7 @@
 #include "gfx/MeshData.h"
 #include "gfx/MeshRenderer.h"
 #include "gfx/SrvHeapAllocator.h"
+#include "physics/PhysicsWorld.h"
 
 #include <SDL3/SDL_video.h>
 #include <flecs.h>
@@ -38,6 +39,8 @@ private:
     gfx::MeshRenderer StageMeshRenderer;
     gfx::Dx12Context Graphics;
     gfx::SrvHeapAllocator SrvAllocator;
+    // ゲームの当たり判定とプレイヤーの移動
+    physics::PhysicsWorld Physics;
     // ゲームのエンティティ・コンポーネント・システムをすべて持つ
     flecs::world World;
     // キーボードで動かすキャラ
